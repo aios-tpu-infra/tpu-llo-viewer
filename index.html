@@ -2457,12 +2457,12 @@
       const kernels = new Map();
       for (const file of files) {
         const name = file.name || "";
-        const match = name.match(/^(\d+)-(.+)-(\d+)-(.+)\.txt$/);
+        const match = name.match(/^(?:(\d+)-(.+)-)?\d+-(.+)\.txt$/);
         if (!match) continue;
-        const timestamp = match[1];
-        const kernel = match[2];
-        const pass = match[3];
-        const suffix = match[4];
+        const [, timestamp = "", kernelName, suffix] = match;
+        // Short dump names identify a kernel by its containing folder.
+        const kernel = kernelName ?? file.webkitRelativePath?.slice(0, -(name.length + 1));
+        if (!kernel) continue;
         const key = `${timestamp}|${kernel}`;
         if (!kernels.has(key)) {
           kernels.set(key, {
@@ -2620,7 +2620,8 @@
         kernel.files.allocationSource ? "alloc" : "",
         kernel.files.dependencyIr ? "ir" : ""
       ].filter(Boolean).join(", ");
-      return `${kernel.kernel} ${kernel.timestamp} (${formatBytes(kernel.files.finalBundles.size)}${extras ? `, ${extras}` : ""})`;
+      const label = [kernel.kernel, kernel.timestamp].filter(Boolean).join(" ");
+      return `${label} (${formatBytes(kernel.files.finalBundles.size)}${extras ? `, ${extras}` : ""})`;
     }
 
     function kernelSuggestionMeta(kernel) {
